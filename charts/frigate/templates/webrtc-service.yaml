@@ -1,0 +1,25 @@
+{{- if .Values.webrtcService.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "frigate.fullname" . | trunc 56 | trimSuffix "-" }}-webrtc
+  labels:
+{{ include "frigate.labels" . | indent 4 }}
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local
+  ports:
+    - name: webrtc-tcp
+      port: 8555
+      protocol: TCP
+      targetPort: webrtc-tcp
+      nodePort: {{ .Values.webrtcService.nodePort }}
+    - name: webrtc-udp
+      port: 8555
+      protocol: UDP
+      targetPort: webrtc-udp
+      nodePort: {{ .Values.webrtcService.nodePort }}
+  selector:
+    app.kubernetes.io/name: {{ include "frigate.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}

@@ -47,8 +47,7 @@ config: |
   go2rtc:
     webrtc:
       candidates:
-        - frigate.kennedn.com:8555
-        #- 192.168.1.201:8555
+        - 192.168.1.201:30555
         - stun:8555
       ice_servers:
       - urls:
@@ -198,6 +197,9 @@ config: |
       cameras:
         - back_garden
         - front_garden
+webrtcService:
+  enabled: true
+  nodePort: 30555
 ingress:
   # -- Enables the use of an Ingress Controller to front the Service and can provide HTTPS
   enabled: true

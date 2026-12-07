@@ -146,6 +146,12 @@ service:
   # ipFamilies for service
   ipFamilies: []
 
+webrtcService:
+  # -- Expose WebRTC directly on the node and preserve client source addresses.
+  enabled: false
+  # -- Node port shared by the TCP and UDP WebRTC listeners.
+  nodePort: 30555
+
 ingress:
   # -- Enables the use of an Ingress Controller to front the Service and can provide HTTPS
   enabled: false
