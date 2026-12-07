@@ -1,22 +1,26 @@
 image:
-  tag: 0.15.2
+  tag: 0.16.3
   pullPolicy: Always
 # -- Set resource limits/requests for the Pod(s)
 resources:
   limits:
-    memory: 4000Mi
+    memory: 6000Mi
   requests:
     memory: 128Mi
 config: |
+  auth:
+    enabled: true
+  tls:
+    enabled: false
   ui:
     strftime_fmt: '%d/%m/%Y %H:%M'
   mqtt:
     host: mosquitto.default.svc.cluster.local
   ffmpeg:
-    path: '5.0'
+    #path: '5.0'
     hwaccel_args: preset-vaapi
     output_args:
-      record: preset-record-generic-audio-copy
+      record: preset-record-generic-audio-aac
   detectors:
     coral:
       type: edgetpu
@@ -43,8 +47,12 @@ config: |
   go2rtc:
     webrtc:
       candidates:
-        - 192.168.1.201:8555
+        - frigate.kennedn.com:8555
+        #- 192.168.1.201:8555
         - stun:8555
+      ice_servers:
+      - urls:
+        - stun:stun.l.google.com:19302
     streams:
       front_garden:
         - rtsp://{FRIGATE_RTSP_USER}:{FRIGATE_RTSP_PASSWORD}@192.168.1.163:554/Streaming/Channels/101
@@ -64,8 +72,24 @@ config: |
       livingroom_sub:
         - rtsp://{FRIGATE_TAPO_USER}:{FRIGATE_TAPO_PASSWORD}@192.168.1.165:554/stream2
         - ffmpeg:livingroom_sub#audio=aac#audio=opus
+      centauri_carbon:
+        - http://192.168.1.136:3031/video
+        - ffmpeg:centauri_carbon#video=h264
   cameras:
+    centauri_carbon:
+      detect:
+        enabled: false
+      ffmpeg:
+        inputs:
+          - path: rtsp://127.0.0.1:8554/centauri_carbon
+            roles:
+              - record
+          - path: rtsp://127.0.0.1:8554/centauri_carbon
+            roles:
+              - detect
     livingroom:
+      detect:
+        enabled: false
       ffmpeg:
         inputs:
           - path: rtsp://127.0.0.1:8554/livingroom
@@ -77,13 +101,15 @@ config: |
       onvif:
         host: 192.168.1.165
         port: 2020
-        user: "{FRIGATE_TAPO_USER}"
-        password: "{FRIGATE_TAPO_PASSWORD}"
+        user: '{FRIGATE_TAPO_USER}'
+        password: '{FRIGATE_TAPO_PASSWORD}'
       zones:
         living_room:
           coordinates: 0,0,0,1,1,1,1,0
           loitering_time: 0
     front_garden:
+      detect:
+        enabled: true
       ffmpeg:
         inputs:
           - path: rtsp://127.0.0.1:8554/front_garden
@@ -92,11 +118,11 @@ config: |
           - path: rtsp://127.0.0.1:8554/front_garden_sub
             roles:
               - detect
-      live:
-        stream_name: front_garden
       motion:
+        lightning_threshold: 1.0
         #        threshold: 30
-        mask: 0.027,1,0.108,0.838,0.18,0.701,0.245,0.576,0.294,0.487,0.375,0.352,0.446,0.24,0.509,0.143,0.505,0,0,0,0,1
+
+        mask: 0.027,1,0.108,0.838,0.18,0.701,0.245,0.576,0.298,0.439,0.107,0.409,0.197,0.177,0.249,0.068,0.28,0,0,0,0,1
         #        contour_area: 10
       #        improve_contrast: 'true'
       zones:
@@ -109,15 +135,20 @@ config: |
             - dog
             #          inertia: 3
         front_enterance:
-          coordinates: 0.913,0,0.44,0,0.22,0.375,0.864,0.533,0.887,0.352
+          coordinates: 0.913,0,0.283,0,0.105,0.406,0.864,0.533,0.887,0.352
           #          loitering_time: 0
-      #          inertia: 1
+
+          #          inertia: 1
+          inertia: 3
+          loitering_time: 0
       review:
         alerts:
           required_zones:
             - front_door
             - front_enterance
     back_garden:
+      detect:
+        enabled: true
       ffmpeg:
         inputs:
           - path: rtsp://127.0.0.1:8554/back_garden
@@ -126,8 +157,6 @@ config: |
           - path: rtsp://127.0.0.1:8554/back_garden_sub
             roles:
               - detect
-      live:
-        stream_name: back_garden
       motion:
         lightning_threshold: 0.6
         #        threshold: 45
@@ -161,7 +190,7 @@ config: |
     alerts:
       labels:
         - person
-  version: 0.15-1
+  version: 0.16.3
   camera_groups:
     cameras:
       order: 1
@@ -177,13 +206,6 @@ ingress:
   # -- annotations to configure your Ingress. See your Ingress Controller's Docs for more info.
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
-    nginx.ingress.kubernetes.io/auth-type: basic
-    nginx.ingress.kubernetes.io/auth-secret: frigate-basic-auth
-    nginx.ingress.kubernetes.io/auth-realm: 'Authentication Required'
-    nginx.ingress.kubernetes.io/server-snippet: |
-      satisfy any;
-      allow 192.168.1.0/24;
-      deny all;
   # -- list of hosts and their paths that ingress controller should repsond to.
   hosts:
     - host: frigate.kennedn.com
